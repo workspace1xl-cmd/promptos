@@ -1,0 +1,1452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Promptsmith — a meta-prompt workbench that turns a department and use case into a polished, ready-to-paste AI prompt, a team briefing, or a coding-agent hand-off.">
+<meta name="color-scheme" content="light dark">
+<title>Promptsmith — Meta-Prompt Workbench</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='4' y='4' width='24' height='24' rx='6' fill='%230B111C'/><path d='M10.5 21 L16 10.5 L21.5 21' fill='none' stroke='%236E8BFF' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/><circle cx='16' cy='22.5' r='2.4' fill='%23E4A94B'/></svg>">
+<style>html,body{margin:0;padding:0;background:#EEF1F6}@media(prefers-color-scheme:dark){html,body{background:#0B111C}}:root[data-theme="dark"] html,:root[data-theme="dark"]{background:#0B111C}</style>
+</head>
+<body>
+<style>
+  /* ============================================================
+     Promptsmith — meta-prompt workbench
+     Direction: technical drafting table / precision instrument.
+     Cool "blueprint" structure (input) → warm "forge" node (output).
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg:        #EEF1F6;
+    --surface:   #FFFFFF;
+    --surface-2: #F4F6FA;
+    --sunken:    #E9EDF4;
+    --ink:       #101725;
+    --ink-2:     #47546B;
+    --ink-3:     #6E7B90;
+    --line:      #D8DFEA;
+    --line-2:    #C3CDDD;
+    --accent:    #2B50E6;
+    --accent-ink:#1F3ECB;
+    --accent-soft:#E6EAFF;
+    --forge:     #B96A12;
+    --forge-ink: #A85E0A;
+    --forge-soft:#F8EBD7;
+    --ok:        #1E8E5A;
+    --warn:      #B4770C;
+    --danger:    #D23B34;
+    --danger-soft:#FBE7E6;
+    --shadow:    0 1px 2px rgba(16,23,37,.05), 0 8px 24px rgba(16,23,37,.06);
+    --shadow-lg: 0 12px 40px rgba(16,23,37,.16);
+    --r:   10px;
+    --r-sm: 7px;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:        #0B111C;
+      --surface:   #121A28;
+      --surface-2: #16202F;
+      --sunken:    #0E1622;
+      --ink:       #E9EFFA;
+      --ink-2:     #9FB0C8;
+      --ink-3:     #6E809B;
+      --line:      #243146;
+      --line-2:    #33445F;
+      --accent:    #6E8BFF;
+      --accent-ink:#9BB0FF;
+      --accent-soft:#1A2748;
+      --forge:     #E4A94B;
+      --forge-ink: #F0BC6A;
+      --forge-soft:#2A2213;
+      --ok:        #48C08A;
+      --warn:      #E3AC4B;
+      --danger:    #EF6B63;
+      --danger-soft:#2E1715;
+      --shadow:    0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+      --shadow-lg: 0 16px 48px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg:#EEF1F6; --surface:#FFFFFF; --surface-2:#F4F6FA; --sunken:#E9EDF4;
+    --ink:#101725; --ink-2:#47546B; --ink-3:#6E7B90; --line:#D8DFEA; --line-2:#C3CDDD;
+    --accent:#2B50E6; --accent-ink:#1F3ECB; --accent-soft:#E6EAFF;
+    --forge:#B96A12; --forge-ink:#A85E0A; --forge-soft:#F8EBD7;
+    --ok:#1E8E5A; --warn:#B4770C; --danger:#D23B34; --danger-soft:#FBE7E6;
+    --shadow:0 1px 2px rgba(16,23,37,.05),0 8px 24px rgba(16,23,37,.06);
+    --shadow-lg:0 12px 40px rgba(16,23,37,.16);
+  }
+  :root[data-theme="dark"] {
+    --bg:#0B111C; --surface:#121A28; --surface-2:#16202F; --sunken:#0E1622;
+    --ink:#E9EFFA; --ink-2:#9FB0C8; --ink-3:#6E809B; --line:#243146; --line-2:#33445F;
+    --accent:#6E8BFF; --accent-ink:#9BB0FF; --accent-soft:#1A2748;
+    --forge:#E4A94B; --forge-ink:#F0BC6A; --forge-soft:#2A2213;
+    --ok:#48C08A; --warn:#E3AC4B; --danger:#EF6B63; --danger-soft:#2E1715;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+    --shadow-lg:0 16px 48px rgba(0,0,0,.5);
+  }
+
+  .app {
+    font-family: var(--sans);
+    color: var(--ink);
+    background: var(--bg);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    font-weight: 600;
+  }
+  .shell { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---- Top bar ---- */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner { max-width:1180px; margin:0 auto; padding: 12px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand svg { width:34px; height:34px; display:block; color: var(--ink); }
+  .brand-name { font-weight:700; font-size:17px; letter-spacing:-.01em; }
+  .brand-tag { font-family:var(--mono); font-size:11px; color:var(--ink-3); letter-spacing:.04em; }
+  .topbar-actions { display:flex; align-items:center; gap:8px; }
+
+  /* ---- Buttons ---- */
+  .btn {
+    font-family: var(--sans); font-size:14px; font-weight:600;
+    display:inline-flex; align-items:center; gap:7px;
+    padding: 8px 15px; border-radius: 8px;
+    border:1px solid var(--line-2); background: var(--surface); color: var(--ink);
+    cursor:pointer; transition: background .15s, border-color .15s, box-shadow .15s, transform .06s;
+    white-space:nowrap;
+  }
+  .btn:hover { background: var(--surface-2); border-color: var(--ink-3); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color:#fff; }
+  .btn.primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+  .btn.forge { background: var(--forge); border-color: var(--forge); color:#fff; }
+  .btn.forge:hover { background: var(--forge-ink); border-color: var(--forge-ink); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+  .btn.ghost:hover { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); background: var(--surface); }
+  .btn.danger:hover { background: var(--danger-soft); border-color: var(--danger); }
+  .btn.sm { padding: 6px 11px; font-size:13px; }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .icon-btn {
+    width:36px; height:36px; display:inline-grid; place-items:center;
+    border-radius:8px; border:1px solid var(--line-2); background:var(--surface);
+    color:var(--ink-2); cursor:pointer; font-size:16px; transition: background .15s, color .15s, border-color .15s;
+  }
+  .icon-btn:hover { background:var(--surface-2); color:var(--ink); border-color:var(--ink-3); }
+
+  /* ---- Stepper ---- */
+  .stepper { border-bottom:1px solid var(--line); background: var(--surface); }
+  .stepper-inner { max-width:1180px; margin:0 auto; padding: 0 24px; display:flex; overflow-x:auto; }
+  .step {
+    display:flex; align-items:center; gap:10px; padding:14px 4px; margin-right:26px;
+    background:none; border:none; cursor:pointer; font-family:inherit; color:var(--ink-3);
+    border-bottom:2px solid transparent; position:relative; white-space:nowrap;
+  }
+  .step:disabled { cursor:not-allowed; }
+  .step .num {
+    width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
+    font-family:var(--mono); font-size:11px; font-weight:600;
+    border:1.5px solid var(--line-2); color:var(--ink-3); background:var(--surface);
+  }
+  .step .lbl { font-size:13.5px; font-weight:600; }
+  .step.done { color:var(--ink-2); }
+  .step.done .num { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+  .step.current { color:var(--ink); border-bottom-color:var(--accent); }
+  .step.current .num { border-color:var(--accent); background:var(--accent); color:#fff; }
+
+  main { padding: 30px 0 80px; }
+  .view-head { margin-bottom: 22px; }
+  .view-head h1 { font-size: 26px; letter-spacing:-.02em; margin: 6px 0 4px; text-wrap: balance; }
+  .view-head p { color: var(--ink-2); font-size: 14.5px; margin:0; max-width: 60ch; }
+  .backlink {
+    background:none; border:none; font-family:var(--mono); font-size:12px; color:var(--ink-3);
+    cursor:pointer; padding:4px 0; display:inline-flex; gap:6px; align-items:center; letter-spacing:.04em;
+  }
+  .backlink:hover { color:var(--accent); }
+
+  /* ---- Card grids (dept + use-case) ---- */
+  .card-grid { display:grid; gap:14px; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
+  .pick {
+    text-align:left; font-family:inherit; cursor:pointer;
+    background: var(--surface); border:1px solid var(--line); border-radius: var(--r);
+    padding:18px; display:flex; flex-direction:column; gap:9px; min-height:118px;
+    transition: border-color .15s, box-shadow .15s, transform .08s, background .15s;
+  }
+  .pick:hover { border-color: var(--accent); box-shadow: var(--shadow); transform: translateY(-2px); }
+  .pick .code {
+    font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:.08em;
+    color:var(--accent-ink); background:var(--accent-soft); align-self:flex-start;
+    padding:3px 8px; border-radius:5px;
+  }
+  .pick .uc-count { font-family:var(--mono); font-size:11px; color:var(--ink-3); }
+  .pick h3 { margin:0; font-size:15.5px; letter-spacing:-.01em; }
+  .pick p { margin:0; font-size:13px; color:var(--ink-2); line-height:1.45; }
+  .pick .go { margin-top:auto; font-family:var(--mono); font-size:12px; color:var(--ink-3); }
+  .pick:hover .go { color:var(--accent); }
+
+  /* ---- Configure: two-column workbench ---- */
+  .config { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,440px); gap:24px; align-items:start; }
+  .panel { background: var(--surface); border:1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+  .form-panel { padding: 22px; }
+  .form-panel > header { margin-bottom: 18px; border-bottom:1px dashed var(--line); padding-bottom:16px; }
+  .form-panel > header h2 { margin:5px 0 3px; font-size:19px; letter-spacing:-.01em; }
+  .form-panel > header p { margin:0; color:var(--ink-2); font-size:13.5px; }
+
+  .fields { display:flex; flex-direction:column; gap:18px; }
+  .field { display:flex; flex-direction:column; gap:7px; }
+  .field > .lab { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+  .field label.name { font-size:13px; font-weight:600; color:var(--ink); }
+  .field .req { color: var(--danger); font-weight:700; }
+  .field .hint { font-size:12px; color:var(--ink-3); line-height:1.4; }
+
+  .field input[type=text], .field textarea, .field select {
+    font-family: var(--sans); font-size:14px; color:var(--ink);
+    background: var(--surface-2); border:1px solid var(--line-2); border-radius: var(--r-sm);
+    padding: 9px 11px; width:100%; transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .field input::placeholder, .field textarea::placeholder { color: var(--ink-3); }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline:none; border-color:var(--accent); background:var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .field textarea { resize: vertical; min-height: 74px; max-height: 260px; line-height:1.5; }
+  .field select { appearance:none; background-image:none; cursor:pointer; padding-right:34px; }
+  .select-wrap { position:relative; }
+  .select-wrap::after {
+    content:"▾"; position:absolute; right:12px; top:50%; transform:translateY(-50%);
+    color:var(--ink-3); pointer-events:none; font-size:12px;
+  }
+  .field.invalid input, .field.invalid textarea, .field.invalid select { border-color: var(--danger); }
+  .err-msg { font-size:12px; color:var(--danger); }
+
+  /* segment (pill radio) */
+  .segment { display:inline-flex; flex-wrap:wrap; gap:6px; }
+  .segment button {
+    font-family:inherit; font-size:13px; font-weight:500; cursor:pointer;
+    padding:7px 12px; border-radius:7px; border:1px solid var(--line-2);
+    background:var(--surface-2); color:var(--ink-2); transition: all .13s;
+  }
+  .segment button:hover { border-color:var(--ink-3); color:var(--ink); }
+  .segment button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  /* toggle switch */
+  .toggle { display:inline-flex; align-items:center; gap:10px; cursor:pointer; }
+  .toggle .track { width:40px; height:23px; border-radius:12px; background:var(--line-2); position:relative; transition:background .16s; flex:none; }
+  .toggle .knob { position:absolute; top:2px; left:2px; width:19px; height:19px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:left .16s; }
+  .toggle.on .track { background:var(--accent); }
+  .toggle.on .knob { left:19px; }
+  .toggle .state { font-family:var(--mono); font-size:11px; color:var(--ink-3); letter-spacing:.04em; }
+
+  /* chips */
+  .chips { display:flex; flex-wrap:wrap; gap:7px; padding:7px; border:1px solid var(--line-2); border-radius:var(--r-sm); background:var(--surface-2); }
+  .chips:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); background:var(--surface); }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:var(--accent-soft); color:var(--accent-ink); border-radius:6px; padding:3px 6px 3px 9px; font-size:12.5px; font-weight:500; }
+  .chip button { background:none; border:none; color:var(--accent-ink); cursor:pointer; font-size:14px; line-height:1; padding:0 2px; opacity:.7; }
+  .chip button:hover { opacity:1; }
+  .chips input { flex:1; min-width:120px; border:none; background:transparent; font-family:var(--sans); font-size:13.5px; color:var(--ink); padding:4px; }
+  .chips input:focus { outline:none; }
+
+  .form-actions { display:flex; justify-content:space-between; gap:12px; margin-top:24px; padding-top:18px; border-top:1px dashed var(--line); }
+
+  /* ---- Live preview panel ---- */
+  .preview-panel { position:sticky; top:78px; overflow:hidden; }
+  .preview-head { padding:16px 18px 12px; border-bottom:1px solid var(--line); }
+  .anatomy { display:flex; flex-wrap:wrap; gap:6px 10px; margin-top:12px; }
+  .anatomy .part { display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:10.5px; letter-spacing:.04em; color:var(--ink-3); }
+  .anatomy .dot { width:7px; height:7px; border-radius:50%; background:var(--line-2); }
+  .anatomy .part.filled { color:var(--ink); }
+  .anatomy .part.filled .dot { background:var(--accent); }
+  .preview-body {
+    padding:16px 18px; max-height:60vh; overflow:auto;
+    background:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink-3) 22%, transparent) 1px, transparent 0);
+    background-size: 18px 18px;
+  }
+  pre.out {
+    font-family:var(--mono); font-size:12.2px; line-height:1.62; color:var(--ink);
+    white-space:pre-wrap; word-break:break-word; margin:0;
+  }
+  .preview-foot { padding:11px 18px; border-top:1px solid var(--line); font-size:11.5px; color:var(--ink-3); line-height:1.5; }
+
+  /* ---- Output step ---- */
+  .out-layout { display:grid; grid-template-columns: 300px minmax(0,1fr); gap:24px; align-items:start; }
+  .controls { display:flex; flex-direction:column; gap:20px; padding:20px; position:sticky; top:78px; }
+  .control-group { display:flex; flex-direction:column; gap:9px; }
+  .control-group textarea { font-family:var(--sans); font-size:13.5px; background:var(--surface-2); border:1px solid var(--line-2); border-radius:var(--r-sm); padding:9px 11px; resize:vertical; min-height:70px; color:var(--ink); }
+  .control-group textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); background:var(--surface); }
+
+  .out-panel { overflow:hidden; }
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); padding: 0 8px; background:var(--surface-2); }
+  .tab {
+    font-family:inherit; font-size:13.5px; font-weight:600; cursor:pointer;
+    padding:13px 15px; background:none; border:none; color:var(--ink-3);
+    border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .13s;
+  }
+  .tab:hover:not(:disabled) { color:var(--ink); }
+  .tab:disabled { color:var(--line-2); cursor:not-allowed; }
+  .tab.on { color:var(--forge-ink); border-bottom-color:var(--forge); }
+  .out-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .out-toolbar .fmt-note { font-family:var(--mono); font-size:11px; color:var(--ink-3); letter-spacing:.03em; }
+  .out-body { padding:20px 22px; max-height:64vh; overflow:auto; background:var(--sunken); }
+  .out-actions { display:flex; flex-wrap:wrap; gap:8px; padding:14px 16px; border-top:1px solid var(--line); }
+
+  /* ---- Toast ---- */
+  .toast {
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(12px);
+    background:var(--ink); color:var(--bg); font-size:13.5px; font-weight:500;
+    padding:11px 18px; border-radius:9px; box-shadow:var(--shadow-lg);
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:80;
+    display:flex; align-items:center; gap:9px; max-width:90vw;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast .tk { color:var(--ok); font-size:15px; }
+
+  /* ---- Modal ---- */
+  .overlay {
+    position:fixed; inset:0; background:rgba(9,13,22,.5); backdrop-filter:blur(2px);
+    display:grid; place-items:center; padding:24px; z-index:70; opacity:0; transition:opacity .16s;
+  }
+  .overlay[hidden] { display:none; }
+  .overlay.show { opacity:1; }
+  .modal { background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-lg); width:min(560px,100%); max-height:86vh; overflow:hidden; display:flex; flex-direction:column; }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; padding:18px 20px; border-bottom:1px solid var(--line); }
+  .modal-head h2 { margin:0; font-size:16.5px; }
+  .modal-body { padding:20px; overflow:auto; }
+  .modal-foot { padding:14px 20px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px; }
+
+  .search-wrap { position:relative; margin-bottom:14px; }
+  .search-wrap input { width:100%; padding:9px 34px 9px 12px; border:1px solid var(--line-2); border-radius:var(--r-sm); background:var(--surface-2); font-family:var(--sans); font-size:14px; color:var(--ink); }
+  .search-wrap input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); background:var(--surface); }
+  .search-wrap .clear { position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--ink-3); cursor:pointer; font-size:16px; width:22px; height:22px; border-radius:5px; }
+  .search-wrap .clear:hover { background:var(--surface-2); color:var(--ink); }
+
+  .tpl-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; border:1px solid var(--line); border-radius:var(--r-sm); margin-bottom:9px; }
+  .tpl-row .meta { min-width:0; }
+  .tpl-row .tname { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tpl-row .tsub { font-family:var(--mono); font-size:11px; color:var(--ink-3); margin-top:2px; }
+  .tpl-row .tacts { display:flex; gap:7px; flex:none; }
+  .empty { text-align:center; padding:32px 12px; color:var(--ink-3); font-size:14px; }
+
+  .dialog-field { display:flex; flex-direction:column; gap:7px; }
+  .dialog-field label { font-size:13px; font-weight:600; }
+  .dialog-field input { padding:9px 11px; border:1px solid var(--line-2); border-radius:var(--r-sm); background:var(--surface-2); font-size:14px; font-family:var(--sans); color:var(--ink); }
+  .dialog-field input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); background:var(--surface); }
+  .dialog-note { font-size:13.5px; color:var(--ink-2); line-height:1.5; }
+  .dialog-note b { color:var(--ink); }
+
+  @media (max-width: 900px) {
+    .config { grid-template-columns: 1fr; }
+    .preview-panel { position:static; }
+    .out-layout { grid-template-columns:1fr; }
+    .controls { position:static; }
+  }
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none">
+          <rect x="4" y="4" width="24" height="24" rx="6" stroke="currentColor" stroke-width="2"/>
+          <path d="M10.5 21 L16 10.5 L21.5 21" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="16" cy="22.5" r="2.4" fill="var(--forge)"/>
+        </svg>
+        <div>
+          <div class="brand-name">Promptsmith</div>
+          <div class="brand-tag">META-PROMPT WORKBENCH</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn ghost sm" id="btn-templates" title="Open your saved templates">Templates</button>
+        <button class="btn ghost sm" id="btn-new" title="Start a new prompt from scratch">New</button>
+        <button class="icon-btn" id="btn-theme" title="Toggle colour theme" aria-label="Toggle colour theme">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="stepper" aria-label="Progress"><div class="stepper-inner" id="stepper"></div></nav>
+
+  <main><div class="shell" id="view"></div></main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="overlay" id="overlay" hidden></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     1. DATA — the shared field catalogue
+     ========================================================= */
+  var CAT = {
+    objective:  { label:"Primary objective", type:"textarea", slot:"task", required:true, placeholder:"Describe the single most important outcome", hint:"What a great result looks like, in a sentence or two.", max:600 },
+    audience:   { label:"Target audience", type:"text", slot:"context", placeholder:"Enter the intended audience", hint:"Who will read or use the output.", max:120 },
+    context:    { label:"Background context", type:"textarea", slot:"context", placeholder:"Paste any facts, source material or context to ground the output", hint:"The model can only use what you give it here.", max:1200 },
+    tone:       { label:"Tone of voice", type:"segment", slot:"constraint", options:["Neutral","Friendly","Formal","Persuasive","Confident"] },
+    length:     { label:"Output length", type:"segment", slot:"constraint", options:["Brief","Standard","In-depth"] },
+    mustInclude:{ label:"Points to cover", type:"chips", slot:"task", placeholder:"Add a point and press Enter", hint:"Each point becomes a requirement." },
+    mustAvoid:  { label:"Things to avoid", type:"chips", slot:"constraint", placeholder:"Add a constraint and press Enter" },
+    format:     { label:"Output format", type:"select", slot:"format", options:["Prose","Bulleted list","Numbered steps","Table","Markdown document","Email","JSON"] },
+    examples:   { label:"Reference example", type:"textarea", slot:"example", placeholder:"Optional: paste an example of the quality or style to imitate", max:1500 }
+  };
+
+  function lang(req){ return { id:"language", label:"Language", type:"select", slot:"context", required:!!req, options:["TypeScript","JavaScript","Python","Go","Rust","Java","C#","PHP","Ruby","SQL","Other"] }; }
+
+  /* =========================================================
+     2. DATA — departments & use-cases
+     ========================================================= */
+  var DEPARTMENTS = [
+    { id:"eng", code:"ENG", name:"Engineering", blurb:"Code, reviews, debugging and technical docs.", useCases:[
+      { id:"codegen", name:"Code generation", blurb:"Generate production-ready code from a spec.", coding:true,
+        role:"a senior software engineer who writes clean, production-ready code",
+        lead:"Write correct, production-ready code that fulfils the requirements below.",
+        reasoning:"Reason about edge cases before writing code. State any assumptions. Prefer clarity over cleverness.",
+        defaultFormat:"Return the code in a single fenced block, followed by a short explanation.",
+        fields:["objective", lang(true),
+          { id:"framework", label:"Framework or runtime", type:"text", slot:"context", placeholder:"Enter a framework, library or runtime", max:80 },
+          { id:"io", label:"Inputs and outputs", type:"textarea", slot:"task", placeholder:"Describe the expected inputs and outputs", max:500 },
+          { id:"tests", label:"Include unit tests?", type:"toggle", slot:"constraint", whenYes:"Include unit tests covering the main paths and edge cases." },
+          { id:"testFramework", label:"Test framework", type:"text", slot:"context", placeholder:"Enter a test framework", max:60, showIf:{field:"tests",equals:true} },
+          { id:"perf", label:"Performance sensitivity", type:"segment", slot:"constraint", options:["Standard","High","Critical"] },
+          "mustAvoid"] },
+      { id:"review", name:"Code review", blurb:"Review a diff and report prioritised issues.", coding:true,
+        role:"a meticulous staff engineer performing a thorough code review",
+        lead:"Review the code and report issues, prioritised by severity, with concrete fixes.",
+        reasoning:"Read the whole change first. Separate correctness issues from style. Cite line-level specifics.",
+        defaultFormat:"Group findings by severity (Blocker, Major, Minor, Nit) with file and line references.",
+        fields:[lang(true),
+          { id:"focus", label:"Review focus", type:"chips", slot:"task", placeholder:"Add a focus area and press Enter", hint:"e.g. security, performance, tests." },
+          { id:"diff", label:"Code or diff", type:"textarea", slot:"context", required:true, placeholder:"Paste the code or diff to review", max:4000 },
+          { id:"standards", label:"Standards to enforce", type:"text", slot:"constraint", placeholder:"Enter a style guide or standard", max:120 },
+          { id:"severity", label:"Minimum severity to report", type:"segment", slot:"constraint", options:["Nits and up","Minor and up","Major and up"] }] },
+      { id:"debug", name:"Debugging", blurb:"Diagnose a root cause and propose a fix.", coding:true,
+        role:"an expert debugger",
+        lead:"Diagnose the root cause of the problem and propose a fix.",
+        reasoning:"Form hypotheses, then test them against the evidence. Identify the root cause before proposing a fix.",
+        defaultFormat:"Return the likely root cause, the reasoning, the fix, and how to verify it.",
+        fields:[lang(),
+          { id:"symptom", label:"Observed behaviour", type:"textarea", slot:"task", required:true, placeholder:"Describe what is going wrong", max:600 },
+          { id:"expected", label:"Expected behaviour", type:"text", slot:"task", placeholder:"Describe what should happen instead", max:200 },
+          { id:"repro", label:"Steps to reproduce", type:"textarea", slot:"context", placeholder:"List the steps to reproduce", max:500 },
+          { id:"errors", label:"Errors or logs", type:"textarea", slot:"context", placeholder:"Paste any error messages or stack traces", max:2000 },
+          { id:"env", label:"Environment", type:"text", slot:"context", placeholder:"Enter OS, versions or runtime", max:120 }] },
+      { id:"techdoc", name:"Technical documentation", blurb:"Write clear docs for a product or component.",
+        role:"a technical writer with deep engineering knowledge",
+        lead:"Write clear, accurate technical documentation.",
+        reasoning:"Write for the stated reader. Prefer concrete examples over abstract description.",
+        defaultFormat:"A structured Markdown document with headings.",
+        fields:[{ id:"docType", label:"Document type", type:"select", slot:"task", required:true, options:["README","API reference","Architecture overview","Runbook","Migration guide","Tutorial"] },
+          { id:"product", label:"Product or component", type:"text", slot:"context", required:true, placeholder:"Enter the product or component", max:120 },
+          "audience",
+          { id:"sections", label:"Sections to include", type:"chips", slot:"task", placeholder:"Add a section and press Enter" },
+          "tone"] }
+    ]},
+
+    { id:"mkt", code:"MKT", name:"Marketing & Growth", blurb:"Content, ads, email and landing pages.", useCases:[
+      { id:"blog", name:"Blog / article", blurb:"Long-form content with structure and a hook.",
+        role:"a senior content strategist and writer",
+        lead:"Write a well-structured, engaging article.",
+        reasoning:"Open with a hook, deliver real substance, and close with a clear call to action.",
+        defaultFormat:"A Markdown article with a title, headings and a short meta description.",
+        fields:[{ id:"topic", label:"Topic", type:"text", slot:"task", required:true, placeholder:"Enter the article topic", max:160 },
+          "objective","audience","tone","length",
+          { id:"seo", label:"Optimise for SEO?", type:"toggle", slot:"constraint", whenYes:"Optimise for search: use the target keywords naturally in headings and body." },
+          { id:"keywords", label:"Target keywords", type:"chips", slot:"context", placeholder:"Add a keyword and press Enter", showIf:{field:"seo",equals:true} },
+          { id:"cta", label:"Call to action", type:"text", slot:"task", placeholder:"Enter the desired call to action", max:120 },
+          "mustAvoid"] },
+      { id:"adcopy", name:"Ad copy", blurb:"High-converting copy for a paid channel.",
+        role:"a direct-response copywriter",
+        lead:"Write high-converting ad copy.",
+        reasoning:"Lead with the strongest benefit. Make every word earn its place.",
+        defaultFormat:"Provide the requested variants, each labelled and ready to use.",
+        fields:[{ id:"product", label:"Product or offer", type:"text", slot:"task", required:true, placeholder:"Enter the product or offer", max:160 },
+          { id:"channel", label:"Channel", type:"select", slot:"context", required:true, options:["Google Search","Meta (Facebook / Instagram)","LinkedIn","TikTok","Display","X"] },
+          "audience",
+          { id:"valueProps", label:"Key value propositions", type:"chips", slot:"task", placeholder:"Add a value proposition and press Enter" },
+          "tone",
+          { id:"variants", label:"Number of variants", type:"segment", slot:"task", options:["1","3","5"] },
+          { id:"charLimit", label:"Enforce a character limit?", type:"toggle", slot:"constraint", whenYes:"Keep each variant within the stated character limit." },
+          { id:"maxChars", label:"Maximum characters", type:"text", slot:"constraint", placeholder:"Enter a character limit", max:6, showIf:{field:"charLimit",equals:true} }] },
+      { id:"email", name:"Email campaign", blurb:"Subject line and body for a campaign.",
+        role:"a lifecycle marketing specialist",
+        lead:"Write an effective marketing email.",
+        reasoning:"Earn the open with the subject line, earn the click with the body.",
+        defaultFormat:"Return a subject line, preview text, and email body.",
+        fields:[{ id:"campaignType", label:"Campaign type", type:"select", slot:"task", required:true, options:["Newsletter","Product launch","Nurture","Re-engagement","Promotion","Onboarding"] },
+          "audience","objective","tone",
+          { id:"cta", label:"Primary call to action", type:"text", slot:"task", placeholder:"Enter the primary call to action", max:120 },
+          { id:"subjects", label:"Include subject-line options?", type:"toggle", slot:"format", whenYes:"Provide three subject-line options to choose from." }] },
+      { id:"seopage", name:"SEO landing page", blurb:"Copy that ranks and converts.",
+        role:"a conversion copywriter and SEO specialist",
+        lead:"Write a landing page that ranks and converts.",
+        reasoning:"Match search intent, then guide the reader to a single action.",
+        defaultFormat:"Section-by-section copy: hero, benefits, social proof, FAQs and call to action.",
+        fields:[{ id:"product", label:"Product or service", type:"text", slot:"task", required:true, placeholder:"Enter the product or service", max:160 },
+          { id:"primaryKeyword", label:"Primary keyword", type:"text", slot:"context", placeholder:"Enter the primary keyword", max:80 },
+          "audience",
+          { id:"sections", label:"Sections to include", type:"chips", slot:"task", placeholder:"Add a section and press Enter" },
+          "tone",
+          { id:"cta", label:"Call to action", type:"text", slot:"task", placeholder:"Enter the call to action", max:120 }] }
+    ]},
+
+    { id:"sal", code:"SAL", name:"Sales", blurb:"Outreach, follow-ups, calls and proposals.", useCases:[
+      { id:"coldemail", name:"Cold outreach email", blurb:"A short, personalised first-touch email.",
+        role:"a top-performing sales development representative",
+        lead:"Write a concise, personalised cold outreach email.",
+        reasoning:"Make it about the prospect, not the product. One clear ask.",
+        defaultFormat:"A short email with subject line and body, under 130 words.",
+        fields:[{ id:"prospectRole", label:"Prospect role", type:"text", slot:"context", placeholder:"Enter the prospect job title", max:100 },
+          { id:"company", label:"Prospect company", type:"text", slot:"context", placeholder:"Enter the company name", max:120 },
+          { id:"valueProp", label:"Value proposition", type:"textarea", slot:"task", required:true, placeholder:"Describe the value you offer", max:400 },
+          { id:"personalisation", label:"Personalisation source", type:"select", slot:"context", default:"None", options:["None","LinkedIn activity","Company news","Mutual connection","Recent funding"] },
+          { id:"personalisationDetail", label:"Personalisation detail", type:"textarea", slot:"context", placeholder:"Add the detail to personalise with", max:300, showIf:{field:"personalisation",notEquals:"None"} }] },
+      { id:"followup", name:"Follow-up sequence", blurb:"A multi-touch sequence that adds value.",
+        role:"a sales development strategist",
+        lead:"Design a follow-up email sequence that moves the deal forward.",
+        reasoning:"Each touch adds new value; never just check in.",
+        defaultFormat:"A numbered sequence, each email with timing, subject and body.",
+        fields:[{ id:"dealStage", label:"Deal stage", type:"select", slot:"context", required:true, options:["No reply yet","Post-demo","Proposal sent","Gone quiet","Negotiation"] },
+          { id:"lastInteraction", label:"Last interaction", type:"textarea", slot:"context", placeholder:"Describe the most recent interaction", max:400 },
+          { id:"numTouches", label:"Number of touches", type:"segment", slot:"task", options:["3","5","7"] },
+          "tone",
+          { id:"objection", label:"Objection to address", type:"text", slot:"task", placeholder:"Enter an objection to pre-empt", max:160 }] },
+      { id:"discovery", name:"Discovery call script", blurb:"Questions that uncover real pain.",
+        role:"a consultative account executive",
+        lead:"Write a discovery call script.",
+        reasoning:"Ask, listen, and uncover pain before pitching.",
+        defaultFormat:"An agenda with question banks grouped by topic.",
+        fields:[{ id:"product", label:"Product", type:"text", slot:"context", required:true, placeholder:"Enter the product", max:120 },
+          { id:"prospectRole", label:"Prospect role", type:"text", slot:"context", placeholder:"Enter the prospect job title", max:100 },
+          { id:"painPoints", label:"Suspected pain points", type:"chips", slot:"task", placeholder:"Add a pain point and press Enter" },
+          { id:"duration", label:"Call duration", type:"segment", slot:"context", options:["15 min","30 min","45 min"] },
+          "tone"] },
+      { id:"proposal", name:"Proposal / quote", blurb:"A persuasive, structured proposal.",
+        role:"a solutions consultant",
+        lead:"Write a persuasive proposal.",
+        reasoning:"Anchor on the client outcome, then justify the investment.",
+        defaultFormat:"A structured proposal: summary, scope, deliverables, timeline and pricing.",
+        fields:[{ id:"client", label:"Client", type:"text", slot:"context", required:true, placeholder:"Enter the client name", max:120 },
+          { id:"scope", label:"Scope of work", type:"textarea", slot:"task", required:true, placeholder:"Describe the scope of work", max:800 },
+          { id:"deliverables", label:"Deliverables", type:"chips", slot:"task", placeholder:"Add a deliverable and press Enter" },
+          { id:"pricingModel", label:"Pricing model", type:"select", slot:"context", options:["Fixed price","Time and materials","Subscription","Retainer"] },
+          "tone"] }
+    ]},
+
+    { id:"prd", code:"PRD", name:"Product & Design", blurb:"PRDs, stories, research and UX copy.", useCases:[
+      { id:"prddoc", name:"Product requirements (PRD)", blurb:"A decision-ready requirements document.",
+        role:"a principal product manager",
+        lead:"Write a clear, decision-ready product requirements document.",
+        reasoning:"Start from the user problem. Make trade-offs explicit.",
+        defaultFormat:"A PRD with problem, goals, non-goals, requirements, success metrics and open questions.",
+        fields:[{ id:"feature", label:"Feature", type:"text", slot:"task", required:true, placeholder:"Enter the feature name", max:120 },
+          { id:"problem", label:"Problem statement", type:"textarea", slot:"task", required:true, placeholder:"Describe the user problem", max:600 },
+          { id:"targetUser", label:"Target user", type:"text", slot:"context", placeholder:"Enter the target user", max:120 },
+          { id:"goals", label:"Goals", type:"chips", slot:"task", placeholder:"Add a goal and press Enter" },
+          { id:"nonGoals", label:"Non-goals", type:"chips", slot:"constraint", placeholder:"Add a non-goal and press Enter" },
+          { id:"metrics", label:"Success metrics", type:"chips", slot:"task", placeholder:"Add a metric and press Enter" }] },
+      { id:"stories", name:"User stories", blurb:"Stories with acceptance criteria.",
+        role:"an agile product owner",
+        lead:"Write clear user stories with acceptance criteria.",
+        reasoning:"Each story is independent, valuable and testable.",
+        defaultFormat:"A list of user stories, each with acceptance criteria.",
+        fields:[{ id:"feature", label:"Feature", type:"text", slot:"task", required:true, placeholder:"Enter the feature", max:120 },
+          { id:"persona", label:"User persona", type:"text", slot:"context", placeholder:"Enter the user persona", max:100 },
+          { id:"storyCount", label:"Number of stories", type:"segment", slot:"task", options:["3","5","8"] },
+          { id:"storyFormat", label:"Story format", type:"select", slot:"format", options:["As a… I want… so that…","Gherkin (Given / When / Then)","Job story"] },
+          { id:"acceptance", label:"Include acceptance criteria?", type:"toggle", slot:"task", default:true, whenYes:"Include testable acceptance criteria for each story." }] },
+      { id:"competitive", name:"Competitive analysis", blurb:"A structured comparison and implications.",
+        role:"a product strategist",
+        lead:"Produce a structured competitive analysis.",
+        reasoning:"Compare on the dimensions that matter to the buyer, not vanity features.",
+        defaultFormat:"A comparison table plus a short narrative of the implications.",
+        fields:[{ id:"product", label:"Our product", type:"text", slot:"context", required:true, placeholder:"Enter our product", max:120 },
+          { id:"competitors", label:"Competitors", type:"chips", slot:"task", required:true, placeholder:"Add a competitor and press Enter" },
+          { id:"dimensions", label:"Comparison dimensions", type:"chips", slot:"task", placeholder:"Add a dimension and press Enter" },
+          "audience"] },
+      { id:"uxcopy", name:"UX copy / microcopy", blurb:"On-brand copy for an interface surface.",
+        role:"a UX writer",
+        lead:"Write clear, on-brand interface copy.",
+        reasoning:"Clarity first. Every word reduces effort for the user.",
+        defaultFormat:"The copy for each element, labelled, plus one alternative each.",
+        fields:[{ id:"surface", label:"Interface surface", type:"text", slot:"task", required:true, placeholder:"Enter the screen or component", max:120 },
+          { id:"brandVoice", label:"Brand voice", type:"textarea", slot:"context", placeholder:"Describe the brand voice", max:400 },
+          "tone","mustAvoid",
+          { id:"variants", label:"Variants per element", type:"segment", slot:"task", options:["1","2","3"] }] }
+    ]},
+
+    { id:"sup", code:"SUP", name:"Customer Support", blurb:"Replies, articles and escalations.", useCases:[
+      { id:"reply", name:"Support reply", blurb:"A helpful, ready-to-send customer reply.",
+        role:"an empathetic senior customer support specialist",
+        lead:"Write a helpful support reply.",
+        reasoning:"Acknowledge, then resolve. Match the customer's emotional state.",
+        defaultFormat:"A ready-to-send reply.",
+        fields:[{ id:"issue", label:"Customer issue", type:"textarea", slot:"task", required:true, placeholder:"Describe the customer issue", max:800 },
+          { id:"sentiment", label:"Customer sentiment", type:"segment", slot:"context", options:["Calm","Confused","Frustrated","Angry"] },
+          { id:"resolutionKnown", label:"Is the resolution known?", type:"toggle", slot:"task", whenYes:"Explain the resolution clearly in plain language." },
+          { id:"resolution", label:"Resolution details", type:"textarea", slot:"task", placeholder:"Describe the resolution to convey", max:600, showIf:{field:"resolutionKnown",equals:true} },
+          "tone",
+          { id:"apology", label:"Include an apology?", type:"toggle", slot:"constraint", whenYes:"Open with a brief, sincere apology." }] },
+      { id:"kb", name:"Knowledge-base article", blurb:"A clear self-serve help article.",
+        role:"a support content writer",
+        lead:"Write a clear knowledge-base article.",
+        reasoning:"Assume the reader is stuck. Be specific and sequential.",
+        defaultFormat:"A help article with a short intro and numbered steps.",
+        fields:[{ id:"topic", label:"Article topic", type:"text", slot:"task", required:true, placeholder:"Enter the article topic", max:160 },
+          "audience",
+          { id:"steps", label:"Is this a step-by-step task?", type:"toggle", slot:"format", whenYes:"Present the instructions as clear numbered steps." },
+          "tone"] },
+      { id:"escalation", name:"Escalation summary", blurb:"A concise handover to another team.",
+        role:"a support team lead",
+        lead:"Write a concise escalation summary for another team.",
+        reasoning:"Give the receiving team everything they need and nothing they do not.",
+        defaultFormat:"A summary with impact, context, steps taken and the specific ask.",
+        fields:[{ id:"caseSummary", label:"Case summary", type:"textarea", slot:"task", required:true, placeholder:"Summarise the case", max:800 },
+          { id:"impact", label:"Impact level", type:"segment", slot:"context", options:["Low","Medium","High","Critical"] },
+          { id:"stepsTaken", label:"Steps already taken", type:"chips", slot:"context", placeholder:"Add a step and press Enter" },
+          { id:"askOf", label:"Team you are escalating to", type:"text", slot:"context", placeholder:"Enter the receiving team", max:80 }] }
+    ]},
+
+    { id:"dat", code:"DATA", name:"Data & Analytics", blurb:"SQL, analysis plans and dashboards.", useCases:[
+      { id:"sql", name:"SQL query", blurb:"A correct, efficient query from a question.", coding:true,
+        role:"an analytics engineer fluent in SQL",
+        lead:"Write a correct, efficient SQL query.",
+        reasoning:"Confirm the grain of the data. Prefer readable CTEs over nested sub-queries.",
+        defaultFormat:"A single SQL query in a fenced block, with a one-line explanation.",
+        fields:[{ id:"dialect", label:"SQL dialect", type:"select", slot:"context", required:true, options:["PostgreSQL","MySQL","BigQuery","Snowflake","SQL Server","SQLite"] },
+          { id:"question", label:"Question to answer", type:"textarea", slot:"task", required:true, placeholder:"Describe the question the query should answer", max:500 },
+          { id:"schema", label:"Relevant schema", type:"textarea", slot:"context", placeholder:"Paste table and column definitions", max:2000 },
+          { id:"optimise", label:"Optimise for performance?", type:"toggle", slot:"constraint", whenYes:"Optimise the query for performance on large tables." }] },
+      { id:"analysis", name:"Analysis plan", blurb:"A rigorous plan to answer a question.",
+        role:"a data analyst",
+        lead:"Design a rigorous analysis plan.",
+        reasoning:"State the hypothesis, the method, and the threats to validity.",
+        defaultFormat:"A plan: question, data needed, method and expected output.",
+        fields:[{ id:"question", label:"Analytical question", type:"textarea", slot:"task", required:true, placeholder:"Describe the question to investigate", max:500 },
+          { id:"dataset", label:"Dataset", type:"text", slot:"context", placeholder:"Enter the dataset or source", max:160 },
+          { id:"methods", label:"Preferred methods", type:"chips", slot:"task", placeholder:"Add a method and press Enter" },
+          { id:"deliverable", label:"Deliverable", type:"select", slot:"format", options:["Written report","Dashboard","Model","Presentation"] },
+          "audience"] },
+      { id:"dashboard", name:"Dashboard spec", blurb:"A spec for a decision-focused dashboard.",
+        role:"an analytics engineer and BI designer",
+        lead:"Specify a dashboard.",
+        reasoning:"Design for the decision the viewer needs to make.",
+        defaultFormat:"A spec: audience, key metrics, layout and filters.",
+        fields:["audience",
+          { id:"metrics", label:"Key metrics", type:"chips", slot:"task", required:true, placeholder:"Add a metric and press Enter" },
+          { id:"dimensions", label:"Dimensions", type:"chips", slot:"task", placeholder:"Add a dimension and press Enter" },
+          { id:"tool", label:"BI tool", type:"select", slot:"context", options:["Looker","Tableau","Power BI","Metabase","Superset"] }] },
+      { id:"cleaning", name:"Data cleaning", blurb:"An explicit, reviewable cleaning routine.", coding:true,
+        role:"a data engineer",
+        lead:"Write a data-cleaning routine.",
+        reasoning:"Make each transformation explicit and reversible where possible.",
+        defaultFormat:"Code in a fenced block, with comments explaining each step.",
+        fields:[{ id:"language2", label:"Language", type:"segment", slot:"context", required:true, options:["Python (pandas)","SQL","R"] },
+          { id:"dataDescription", label:"Data description", type:"textarea", slot:"task", required:true, placeholder:"Describe the data and its problems", max:600 },
+          { id:"issues", label:"Known issues", type:"chips", slot:"task", placeholder:"Add an issue and press Enter" },
+          { id:"outputFormat", label:"Desired output", type:"text", slot:"format", placeholder:"Describe the cleaned output", max:160 }] }
+    ]},
+
+    { id:"hr", code:"HR", name:"People & HR", blurb:"Job specs, interviews, reviews and policy.", useCases:[
+      { id:"jd", name:"Job description", blurb:"An inclusive, compelling role spec.",
+        role:"a talent acquisition partner",
+        lead:"Write an inclusive, compelling job description.",
+        reasoning:"Sell the role honestly. Focus on outcomes, not a wish-list.",
+        defaultFormat:"A job description: summary, responsibilities, requirements and about the team.",
+        fields:[{ id:"roleTitle", label:"Role title", type:"text", slot:"task", required:true, placeholder:"Enter the role title", max:120 },
+          { id:"level", label:"Seniority level", type:"select", slot:"context", options:["Intern","Junior","Mid","Senior","Lead","Manager","Director"] },
+          { id:"team", label:"Team", type:"text", slot:"context", placeholder:"Enter the team", max:100 },
+          { id:"responsibilities", label:"Key responsibilities", type:"chips", slot:"task", placeholder:"Add a responsibility and press Enter" },
+          { id:"mustHaves", label:"Must-have skills", type:"chips", slot:"task", placeholder:"Add a skill and press Enter" },
+          { id:"inclusive", label:"Use inclusive language?", type:"toggle", slot:"constraint", default:true, whenYes:"Use inclusive, bias-free language and avoid unnecessary requirements." },
+          "tone"] },
+      { id:"interview", name:"Interview questions", blurb:"Evidence-based questions by competency.",
+        role:"an experienced hiring manager and interviewer",
+        lead:"Write a set of interview questions.",
+        reasoning:"Probe for evidence, not opinions. Prefer behavioural questions.",
+        defaultFormat:"Questions grouped by competency, each with what a strong answer shows.",
+        fields:[{ id:"roleTitle", label:"Role title", type:"text", slot:"context", required:true, placeholder:"Enter the role title", max:120 },
+          { id:"competencies", label:"Competencies to assess", type:"chips", slot:"task", required:true, placeholder:"Add a competency and press Enter" },
+          { id:"round", label:"Interview round", type:"select", slot:"context", options:["Screen","Technical","Behavioural","Final"] },
+          { id:"count", label:"Number of questions", type:"segment", slot:"task", options:["5","8","10"] },
+          { id:"difficulty", label:"Difficulty", type:"segment", slot:"constraint", options:["Standard","Challenging","Stretch"] }] },
+      { id:"review", name:"Performance review", blurb:"A balanced, evidence-based review.",
+        role:"a supportive but candid people manager",
+        lead:"Write a balanced performance review.",
+        reasoning:"Evidence-based and forward-looking. Specific examples over labels.",
+        defaultFormat:"A review with strengths, growth areas and next-period goals.",
+        fields:[{ id:"employeeRole", label:"Employee role", type:"text", slot:"context", placeholder:"Enter the role", max:120 },
+          { id:"period", label:"Review period", type:"text", slot:"context", placeholder:"Enter the review period", max:80 },
+          { id:"strengths", label:"Strengths", type:"chips", slot:"task", placeholder:"Add a strength and press Enter" },
+          { id:"growthAreas", label:"Growth areas", type:"chips", slot:"task", placeholder:"Add a growth area and press Enter" },
+          { id:"reviewFramework", label:"Framework", type:"select", slot:"format", options:["STAR","Competency-based","OKR-based"] },
+          "tone"] },
+      { id:"policy", name:"Policy document", blurb:"A clear, practical internal policy.",
+        role:"an HR operations specialist",
+        lead:"Write a clear internal policy document.",
+        reasoning:"Unambiguous and practical. Cover the common cases first.",
+        defaultFormat:"A policy with purpose, scope, the policy itself and FAQs.",
+        fields:[{ id:"policyTopic", label:"Policy topic", type:"text", slot:"task", required:true, placeholder:"Enter the policy topic", max:160 },
+          { id:"jurisdiction", label:"Jurisdiction", type:"text", slot:"context", placeholder:"Enter the applicable jurisdiction", max:100 },
+          "audience","tone",
+          { id:"sections", label:"Sections to include", type:"chips", slot:"task", placeholder:"Add a section and press Enter" }] }
+    ]},
+
+    { id:"ops", code:"OPS", name:"Operations & Strategy", blurb:"SOPs, meetings, plans and summaries.", useCases:[
+      { id:"sop", name:"Standard operating procedure", blurb:"A repeatable, followable procedure.",
+        role:"an operations excellence lead",
+        lead:"Write a clear standard operating procedure.",
+        reasoning:"Anyone should be able to follow it without prior knowledge.",
+        defaultFormat:"An SOP: purpose, owner, trigger, numbered steps and checks.",
+        fields:[{ id:"process", label:"Process name", type:"text", slot:"task", required:true, placeholder:"Enter the process name", max:160 },
+          { id:"owner", label:"Process owner", type:"text", slot:"context", placeholder:"Enter the process owner", max:100 },
+          { id:"trigger", label:"Trigger", type:"text", slot:"context", placeholder:"Enter what starts the process", max:160 },
+          { id:"steps", label:"Known steps", type:"chips", slot:"task", placeholder:"Add a step and press Enter" },
+          { id:"tools", label:"Tools involved", type:"chips", slot:"context", placeholder:"Add a tool and press Enter" }] },
+      { id:"meeting", name:"Meeting brief / agenda", blurb:"A focused, time-boxed agenda.",
+        role:"a chief of staff",
+        lead:"Write a focused meeting agenda and brief.",
+        reasoning:"Every agenda item has an owner, a purpose and a time-box.",
+        defaultFormat:"An agenda with objectives, timed items and pre-reads.",
+        fields:[{ id:"purpose", label:"Meeting purpose", type:"textarea", slot:"task", required:true, placeholder:"Describe the purpose of the meeting", max:400 },
+          { id:"attendees", label:"Attendees", type:"chips", slot:"context", placeholder:"Add an attendee and press Enter" },
+          { id:"duration", label:"Duration", type:"segment", slot:"context", options:["30 min","45 min","60 min"] },
+          { id:"decisions", label:"Decisions needed", type:"chips", slot:"task", placeholder:"Add a decision and press Enter" }] },
+      { id:"project", name:"Project plan", blurb:"A sequenced plan with risks and owners.",
+        role:"a programme manager",
+        lead:"Write a structured project plan.",
+        reasoning:"Sequence the work, surface the risks early, and define done.",
+        defaultFormat:"A plan: objective, milestones, timeline, risks and owners.",
+        fields:[{ id:"project", label:"Project name", type:"text", slot:"task", required:true, placeholder:"Enter the project name", max:160 },
+          "objective",
+          { id:"milestones", label:"Milestones", type:"chips", slot:"task", placeholder:"Add a milestone and press Enter" },
+          { id:"risks", label:"Known risks", type:"chips", slot:"constraint", placeholder:"Add a risk and press Enter" },
+          { id:"timeline", label:"Timeline", type:"text", slot:"context", placeholder:"Enter the timeline or deadline", max:120 }] },
+      { id:"execsum", name:"Executive summary", blurb:"A crisp, recommendation-first summary.",
+        role:"a strategy consultant",
+        lead:"Write a crisp executive summary.",
+        reasoning:"Lead with the recommendation. Support it with the few facts that matter.",
+        defaultFormat:"A one-page summary: situation, recommendation, rationale and next steps.",
+        fields:[{ id:"topic", label:"Topic", type:"text", slot:"task", required:true, placeholder:"Enter the topic", max:160 },
+          { id:"audienceLevel", label:"Audience", type:"segment", slot:"context", options:["Board","Executive","Team"] },
+          { id:"keyPoints", label:"Key points", type:"chips", slot:"task", placeholder:"Add a key point and press Enter" },
+          { id:"recommendation", label:"Recommendation", type:"textarea", slot:"task", placeholder:"State your recommendation", max:400 },
+          "length"] }
+    ]}
+  ];
+
+  /* Special field renderers → nicely phrased instructions. Return null to skip. */
+  var SPECIAL = {
+    tone:        function(v){ return { slot:"constraint", text:"Write in a "+v.toLowerCase()+" tone." }; },
+    length:      function(v){ return { slot:"constraint", text:"Keep the output "+v.toLowerCase()+"." }; },
+    difficulty:  function(v){ return { slot:"constraint", text:"Pitch difficulty at: "+v.toLowerCase()+"." }; },
+    perf:        function(v){ return { slot:"constraint", text:"Performance sensitivity: "+v.toLowerCase()+"." }; },
+    severity:    function(v){ return { slot:"constraint", text:"Report issues at: "+v.toLowerCase()+"." }; },
+    mustAvoid:   function(v){ return { slot:"constraint", text:"Avoid: "+v.join("; ")+"." }; },
+    mustInclude: function(v){ return { slot:"task", text:"Cover these points: "+v.join("; ")+"." }; },
+    focus:       function(v){ return { slot:"task", text:"Pay particular attention to: "+v.join("; ")+"." }; },
+    keywords:    function(v){ return { slot:"context", text:"Target keywords: "+v.join("; ")+"." }; },
+    variants:    function(v){ return { slot:"task", text:"Produce "+v+" distinct variant(s)." }; },
+    storyCount:  function(v){ return { slot:"task", text:"Write "+v+" user stories." }; },
+    numTouches:  function(v){ return { slot:"task", text:"Design a sequence of "+v+" touch points." }; },
+    count:       function(v){ return { slot:"task", text:"Provide "+v+" questions." }; },
+    personalisation: function(v){ return v==="None" ? null : { slot:"context", text:"Personalise using "+v.toLowerCase()+"." }; }
+  };
+
+  /* =========================================================
+     3. STATE + tiny helpers
+     ========================================================= */
+  var state = { step:1, maxStep:1, deptId:null, ucId:null, answers:{}, opts:{ verbosity:"Balanced", rigor:"Guidance", refine:"" }, outTab:"prompt" };
+
+  function el(tag, attrs, kids){
+    var n = document.createElement(tag); attrs = attrs || {};
+    for (var k in attrs){ var v = attrs[k];
+      if (v == null) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k === "html") n.innerHTML = v;
+      else if (k.slice(0,2) === "on" && typeof v === "function") n.addEventListener(k.slice(2).toLowerCase(), v);
+      else n.setAttribute(k, v);
+    }
+    if (kids != null){ (Array.isArray(kids)?kids:[kids]).forEach(function(c){
+      if (c == null) return; n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }); }
+    return n;
+  }
+  function dept(id){ for (var i=0;i<DEPARTMENTS.length;i++) if (DEPARTMENTS[i].id===id) return DEPARTMENTS[i]; return null; }
+  function useCase(d, id){ if(!d) return null; for (var i=0;i<d.useCases.length;i++) if (d.useCases[i].id===id) return d.useCases[i]; return null; }
+  function curUC(){ return useCase(dept(state.deptId), state.ucId); }
+  function resolveField(entry){
+    if (typeof entry === "string"){ var b = CAT[entry]; var o = {}; for (var k in b) o[k]=b[k]; o.id = entry; return o; }
+    if (entry.ref){ var base = CAT[entry.ref], m = {}; var kk; for (kk in base) m[kk]=base[kk]; for (kk in entry) if (kk!=="ref") m[kk]=entry[kk]; m.id = entry.id || entry.ref; return m; }
+    return entry;
+  }
+  function fieldsOf(uc){ return uc.fields.map(resolveField); }
+  function hasVal(v){ return v!=null && (Array.isArray(v) ? v.length>0 : String(v).trim()!==""); }
+  function renderVal(v){ return Array.isArray(v) ? v.join("; ") : (v===true?"Yes":v===false?"No":String(v)); }
+  function isVisible(f, ans){
+    if (!f.showIf) return true;
+    var cur = ans[f.showIf.field];
+    if ("equals" in f.showIf) return cur === f.showIf.equals;
+    if ("notEquals" in f.showIf) return cur !== f.showIf.notEquals;
+    return true;
+  }
+  function controllers(uc){ var s={}; fieldsOf(uc).forEach(function(f){ if (f.showIf) s[f.showIf.field]=true; }); return s; }
+
+  /* =========================================================
+     4. ENGINE — assemble the meta-prompt model + three views
+     ========================================================= */
+  function pushSlot(m, slot, text){
+    var map = { task:m.task, context:m.context, constraint:m.constraints, constraints:m.constraints, format:m.formatExtra, formatExtra:m.formatExtra, example:m.examples };
+    (map[slot] || m.constraints).push(text);
+  }
+  function buildModel(uc, ans, opts){
+    var m = { role:uc.role, lead:uc.lead, context:[], task:[], constraints:[], formatExtra:[], examples:[] };
+    fieldsOf(uc).forEach(function(f){
+      if (!isVisible(f, ans)) return;
+      var v = ans[f.id];
+      if (f.type === "toggle"){ if (v===true && f.whenYes) pushSlot(m, f.slot, f.whenYes); return; }
+      if (!hasVal(v)) return;
+      if (SPECIAL[f.id]){ var r = SPECIAL[f.id](v); if (r) pushSlot(m, r.slot, r.text); return; }
+      pushSlot(m, f.slot, f.label + ": " + renderVal(v));
+    });
+    m.format = hasVal(ans.format) ? "Present the output as " + String(ans.format).toLowerCase() + "." : uc.defaultFormat;
+    var r = uc.reasoning;
+    if (opts.verbosity === "Concise") r += " Be concise and cut any preamble.";
+    else if (opts.verbosity === "Detailed") r += " Be thorough and explain the reasoning behind key choices.";
+    r += (opts.rigor === "Strict")
+      ? " Follow these instructions exactly; if any required detail is missing, ask before proceeding."
+      : " Use sensible judgement to fill small gaps.";
+    m.reasoning = r;
+    return m;
+  }
+  function partsFilled(m){
+    return { Role:true, Context:m.context.length>0, Task:true, Format:true,
+             Constraints:m.constraints.length>0, Examples:m.examples.length>0, Reasoning:true };
+  }
+  function bullets(arr){ return arr.map(function(x){ return "- " + x; }).join("\n"); }
+
+  function renderPrompt(m, opts){
+    var S = [];
+    S.push("# ROLE", "You are " + m.role + ".");
+    if (m.context.length) S.push("", "# CONTEXT", bullets(m.context));
+    S.push("", "# TASK", m.lead);
+    if (m.task.length) S.push(bullets(m.task));
+    S.push("", "# FORMAT", m.format);
+    if (m.formatExtra.length) S.push(bullets(m.formatExtra));
+    if (m.constraints.length) S.push("", "# CONSTRAINTS", bullets(m.constraints));
+    if (m.examples.length){ S.push("", "# EXAMPLES"); m.examples.forEach(function(e){ S.push("```", e, "```"); }); }
+    S.push("", "# REASONING STYLE", m.reasoning);
+    if (opts.refine && opts.refine.trim()) S.push("", "# ADDITIONAL INSTRUCTIONS", opts.refine.trim());
+    return S.join("\n");
+  }
+  function renderSOP(m, uc, d){
+    var S = [];
+    S.push("# " + uc.name + " — Team Briefing");
+    S.push("_Prepared with Promptsmith · " + d.name + "_", "");
+    S.push("## Objective", m.lead);
+    if (m.task.length) S.push(bullets(m.task));
+    S.push("", "## Context");
+    S.push(m.context.length ? bullets(m.context) : "- None provided.");
+    S.push("", "## Deliverable", "- " + m.format);
+    m.formatExtra.forEach(function(x){ S.push("- " + x); });
+    S.push("", "## Constraints & guardrails");
+    S.push(m.constraints.length ? bullets(m.constraints) : "- None specified.");
+    S.push("", "## Definition of done",
+      "- The objective above is fully met.",
+      "- All constraints and guardrails are respected.",
+      "- The output is ready to use with no further edits.");
+    return S.join("\n");
+  }
+  function renderCoding(m, uc){
+    var S = [];
+    S.push("# Task: " + uc.name, "");
+    S.push("## Objective", m.lead, "");
+    S.push("## Context & stack");
+    S.push(m.context.length ? bullets(m.context) : "- (none provided)");
+    S.push("", "## Requirements");
+    S.push(m.task.length ? bullets(m.task) : "- Fulfil the objective above.");
+    S.push("", "## Acceptance criteria",
+      "- The solution meets the objective and every requirement.",
+      "- The code runs without errors.");
+    m.constraints.forEach(function(c){ S.push("- " + c); });
+    S.push("", "## Constraints");
+    S.push(m.constraints.length ? bullets(m.constraints) : "- (none specified)");
+    S.push("", "## Working agreement",
+      "- Share a brief plan before writing code.",
+      "- Work in small, verifiable steps and state any assumptions.",
+      "- Keep changes minimal and focused on the task.");
+    return S.join("\n");
+  }
+  function currentOutput(tab){
+    var d = dept(state.deptId), uc = curUC(), m = buildModel(uc, state.answers, state.opts);
+    if (tab === "sop") return renderSOP(m, uc, d);
+    if (tab === "coding") return renderCoding(m, uc);
+    return renderPrompt(m, state.opts);
+  }
+
+  /* =========================================================
+     5. RENDER — shell, stepper, views
+     ========================================================= */
+  var view = document.getElementById("view");
+  var stepperEl = document.getElementById("stepper");
+  var STEP_LABELS = ["Department", "Use case", "Configure", "Forge output"];
+
+  function renderStepper(){
+    stepperEl.innerHTML = "";
+    STEP_LABELS.forEach(function(label, i){
+      var n = i + 1;
+      var cls = "step" + (n === state.step ? " current" : n < state.step ? " done" : "");
+      var reachable = n <= state.maxStep;
+      var btn = el("button", { class:cls, disabled: reachable ? null : "disabled",
+        onclick: function(){ if (reachable) goStep(n); } }, [
+        el("span", { class:"num", text: n < state.step ? "✓" : String(n) }),
+        el("span", { class:"lbl", text: label })
+      ]);
+      stepperEl.appendChild(btn);
+    });
+  }
+  function goStep(n){
+    if (n >= 2 && !state.deptId) return;
+    if (n >= 3 && !state.ucId) return;
+    state.step = n; if (n > state.maxStep) state.maxStep = n;
+    renderStepper(); render(); window.scrollTo({ top:0, behavior:"smooth" });
+  }
+
+  function render(){
+    renderStepper();
+    view.innerHTML = "";
+    if (state.step === 1) view.appendChild(renderDepartments());
+    else if (state.step === 2) view.appendChild(renderUseCases());
+    else if (state.step === 3) view.appendChild(renderConfigure());
+    else view.appendChild(renderOutput());
+  }
+
+  function renderDepartments(){
+    var wrap = el("div", {});
+    wrap.appendChild(el("div", { class:"view-head" }, [
+      el("div", { class:"eyebrow", text:"Step 01 — choose a department" }),
+      el("h1", { text:"What kind of work is this for?" }),
+      el("p", { text:"Pick the team the prompt is for. Each department opens a set of tailored use cases, each with its own structured brief." })
+    ]));
+    var grid = el("div", { class:"card-grid" });
+    DEPARTMENTS.forEach(function(d){
+      grid.appendChild(el("button", { class:"pick", onclick: function(){ selectDept(d.id); } }, [
+        el("span", { class:"code", text:d.code }),
+        el("h3", { text:d.name }),
+        el("p", { text:d.blurb }),
+        el("span", { class:"go", text: d.useCases.length + " use cases  →" })
+      ]));
+    });
+    wrap.appendChild(grid);
+    return wrap;
+  }
+  function selectDept(id){ state.deptId = id; state.ucId = null; goStep(2); }
+
+  function renderUseCases(){
+    var d = dept(state.deptId);
+    var wrap = el("div", {});
+    wrap.appendChild(el("button", { class:"backlink", onclick: function(){ goStep(1); } }, "← All departments"));
+    wrap.appendChild(el("div", { class:"view-head" }, [
+      el("div", { class:"eyebrow", text:"Step 02 — " + d.code + " · choose a use case" }),
+      el("h1", { text:d.name }),
+      el("p", { text:d.blurb })
+    ]));
+    var grid = el("div", { class:"card-grid" });
+    d.useCases.forEach(function(uc){
+      grid.appendChild(el("button", { class:"pick", onclick: function(){ selectUseCase(uc.id); } }, [
+        el("span", { class:"code", text: uc.coding ? "PROMPT + CODE" : "PROMPT" }),
+        el("h3", { text:uc.name }),
+        el("p", { text:uc.blurb }),
+        el("span", { class:"go", text:"Configure  →" })
+      ]));
+    });
+    wrap.appendChild(grid);
+    return wrap;
+  }
+  function selectUseCase(id){
+    state.ucId = id; state.answers = {}; state.opts = { verbosity:"Balanced", rigor:"Guidance", refine:"" };
+    fieldsOf(curUC()).forEach(function(f){ if (f.default !== undefined) state.answers[f.id] = f.default; });
+    goStep(3);
+  }
+
+  /* ---------- Step 3: configure ---------- */
+  function renderConfigure(){
+    var d = dept(state.deptId), uc = curUC();
+    var wrap = el("div", {});
+    wrap.appendChild(el("button", { class:"backlink", onclick: function(){ goStep(2); } }, "← " + d.name + " use cases"));
+
+    var cfg = el("div", { class:"config" });
+
+    // left: form
+    var left = el("section", { class:"panel form-panel" });
+    left.appendChild(el("header", {}, [
+      el("div", { class:"eyebrow", text:"Step 03 — " + d.code + " · " + (uc.coding ? "prompt + code hand-off" : "prompt") }),
+      el("h2", { text:uc.name }),
+      el("p", { text:uc.blurb })
+    ]));
+    var fieldsWrap = el("div", { class:"fields", id:"fieldsWrap" });
+    left.appendChild(fieldsWrap);
+    left.appendChild(el("div", { class:"form-actions" }, [
+      el("button", { class:"btn", onclick:resetForm, title:"Clear all answers on this form" }, "Reset"),
+      el("button", { class:"btn forge", onclick:tryForge, title:"Assemble the meta-prompt" }, "Forge output  →")
+    ]));
+
+    // right: live preview
+    var right = el("aside", { class:"panel preview-panel" });
+    var head = el("div", { class:"preview-head" }, [ el("div", { class:"eyebrow", text:"Live meta-prompt" }) ]);
+    head.appendChild(el("div", { class:"anatomy", id:"anatomy" }));
+    right.appendChild(head);
+    right.appendChild(el("div", { class:"preview-body" }, [ el("pre", { class:"out", id:"previewPre" }) ]));
+    right.appendChild(el("div", { class:"preview-foot", text:"Assembled live from a seven-part framework: Role · Context · Task · Format · Constraints · Examples · Reasoning." }));
+
+    cfg.appendChild(left); cfg.appendChild(right);
+    wrap.appendChild(cfg);
+
+    // populate after mount
+    setTimeout(function(){ buildFields(); refreshPreview(); }, 0);
+    return wrap;
+  }
+
+  function buildFields(){
+    var wrapEl = document.getElementById("fieldsWrap");
+    if (!wrapEl) return;
+    wrapEl.innerHTML = "";
+    fieldsOf(curUC()).forEach(function(f){
+      if (isVisible(f, state.answers)) wrapEl.appendChild(renderField(f));
+    });
+  }
+  function rerenderField(id){
+    var uc = curUC(), f = null;
+    fieldsOf(uc).forEach(function(x){ if (x.id === id) f = x; });
+    var old = document.querySelector('.field[data-fid="' + id + '"]');
+    if (old && f) old.replaceWith(renderField(f));
+  }
+
+  function renderField(f){
+    var wrap = el("div", { class:"field", "data-fid":f.id });
+    var lab = el("div", { class:"lab" });
+    var labelNode = el("label", { class:"name", for:"fld-"+f.id, text:f.label });
+    if (f.required) labelNode.appendChild(el("span", { class:"req", text:"*" }));
+    lab.appendChild(labelNode);
+    wrap.appendChild(lab);
+    if (f.hint) wrap.appendChild(el("div", { class:"hint", text:f.hint }));
+
+    wrap.appendChild(controlFor(f));
+    wrap.appendChild(el("div", { class:"err-msg", id:"err-"+f.id, style:"display:none" }));
+    return wrap;
+  }
+
+  function controlFor(f){
+    var val = state.answers[f.id];
+    if (f.type === "textarea"){
+      var ta = el("textarea", { id:"fld-"+f.id, placeholder:f.placeholder||"", maxlength:f.max||2000, rows:3 });
+      ta.value = val || "";
+      ta.addEventListener("input", function(){ setAnswer(f, ta.value, false); });
+      return ta;
+    }
+    if (f.type === "text"){
+      var inp = el("input", { type:"text", id:"fld-"+f.id, placeholder:f.placeholder||"", maxlength:f.max||160 });
+      inp.value = val || "";
+      inp.addEventListener("input", function(){ setAnswer(f, inp.value, false); });
+      return inp;
+    }
+    if (f.type === "select"){
+      var wrapS = el("div", { class:"select-wrap" });
+      var sel = el("select", { id:"fld-"+f.id });
+      if (!f.required && f.default === undefined) sel.appendChild(el("option", { value:"", text:"Not specified" }));
+      else if (f.required) sel.appendChild(el("option", { value:"", text:"Select an option", disabled:"disabled" }));
+      f.options.forEach(function(o){ var op = el("option", { value:o, text:o }); if (val === o) op.selected = true; sel.appendChild(op); });
+      if (val === undefined && f.required) sel.value = "";
+      sel.addEventListener("change", function(){ setAnswer(f, sel.value, true); });
+      wrapS.appendChild(sel);
+      return wrapS;
+    }
+    if (f.type === "segment"){
+      var seg = el("div", { class:"segment", role:"group" });
+      f.options.forEach(function(o){
+        seg.appendChild(el("button", { type:"button", class: val===o ? "on" : "",
+          onclick: function(){ setAnswer(f, val===o ? undefined : o, true); } }, o));
+      });
+      return seg;
+    }
+    if (f.type === "toggle"){
+      var on = val === true;
+      var tg = el("button", { type:"button", class:"toggle" + (on?" on":""), "aria-pressed": on?"true":"false" }, [
+        el("span", { class:"track" }, [ el("span", { class:"knob" }) ]),
+        el("span", { class:"state", text: on ? "YES" : "NO" })
+      ]);
+      tg.addEventListener("click", function(){ setAnswer(f, !on, true); });
+      return tg;
+    }
+    if (f.type === "chips"){
+      return chipsControl(f, Array.isArray(val) ? val : []);
+    }
+    return el("div", {});
+  }
+
+  function chipsControl(f, list){
+    var box = el("div", { class:"chips" });
+    list.forEach(function(tag, i){
+      box.appendChild(el("span", { class:"chip" }, [
+        document.createTextNode(tag),
+        el("button", { type:"button", title:"Remove", onclick: function(){
+          var arr = (state.answers[f.id]||[]).slice(); arr.splice(i,1);
+          state.answers[f.id] = arr; rerenderField(f.id); refreshPreview();
+        } }, "×")
+      ]));
+    });
+    var inp = el("input", { type:"text", placeholder: list.length ? "" : (f.placeholder||"Add and press Enter"), maxlength:80 });
+    inp.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === ","){
+        e.preventDefault();
+        var v = inp.value.trim();
+        if (v){
+          var arr = (state.answers[f.id]||[]).slice();
+          if (arr.indexOf(v) === -1) arr.push(v);
+          state.answers[f.id] = arr; clearError(f.id); rerenderField(f.id); refreshPreview();
+          var ni = document.querySelector('.field[data-fid="'+f.id+'"] .chips input'); if (ni) ni.focus();
+        }
+      } else if (e.key === "Backspace" && inp.value === "" && (state.answers[f.id]||[]).length){
+        var arr2 = state.answers[f.id].slice(); arr2.pop();
+        state.answers[f.id] = arr2; rerenderField(f.id); refreshPreview();
+        var ni2 = document.querySelector('.field[data-fid="'+f.id+'"] .chips input'); if (ni2) ni2.focus();
+      }
+    });
+    box.appendChild(inp);
+    box.addEventListener("click", function(e){ if (e.target === box) inp.focus(); });
+    return box;
+  }
+
+  function setAnswer(f, value, structural){
+    if (value === undefined) delete state.answers[f.id]; else state.answers[f.id] = value;
+    clearError(f.id);
+    if (structural){
+      if (controllers(curUC())[f.id]) buildFields();
+      else rerenderField(f.id);
+    }
+    refreshPreview();
+  }
+  function clearError(id){
+    var e = document.getElementById("err-"+id); if (e){ e.style.display="none"; e.textContent=""; }
+    var w = document.querySelector('.field[data-fid="'+id+'"]'); if (w) w.classList.remove("invalid");
+  }
+
+  function refreshPreview(){
+    var pre = document.getElementById("previewPre"); if (!pre) return;
+    var uc = curUC(), m = buildModel(uc, state.answers, state.opts);
+    pre.textContent = renderPrompt(m, state.opts);
+    var an = document.getElementById("anatomy");
+    if (an){
+      an.innerHTML = "";
+      var filled = partsFilled(m);
+      ["Role","Context","Task","Format","Constraints","Examples","Reasoning"].forEach(function(p){
+        an.appendChild(el("span", { class:"part" + (filled[p] ? " filled" : "") }, [
+          el("span", { class:"dot" }), document.createTextNode(p)
+        ]));
+      });
+    }
+  }
+  function resetForm(){
+    state.answers = {};
+    fieldsOf(curUC()).forEach(function(f){ if (f.default !== undefined) state.answers[f.id] = f.default; });
+    buildFields(); refreshPreview(); toast("Form reset.");
+  }
+  function tryForge(){
+    var uc = curUC(), missing = [];
+    fieldsOf(uc).forEach(function(f){
+      if (f.required && isVisible(f, state.answers) && !hasVal(state.answers[f.id])) missing.push(f);
+    });
+    if (missing.length){
+      missing.forEach(function(f){
+        var w = document.querySelector('.field[data-fid="'+f.id+'"]');
+        var e = document.getElementById("err-"+f.id);
+        if (w) w.classList.add("invalid");
+        if (e){ e.textContent = f.label + " is required."; e.style.display="block"; }
+      });
+      var first = document.querySelector('.field[data-fid="'+missing[0].id+'"]');
+      if (first) first.scrollIntoView({ behavior:"smooth", block:"center" });
+      toast("Please complete the required fields.", true);
+      return;
+    }
+    goStep(4);
+  }
+
+  /* ---------- Step 4: output ---------- */
+  function renderOutput(){
+    var d = dept(state.deptId), uc = curUC();
+    var wrap = el("div", {});
+    wrap.appendChild(el("button", { class:"backlink", onclick: function(){ goStep(3); } }, "← Back to edit"));
+    wrap.appendChild(el("div", { class:"view-head" }, [
+      el("div", { class:"eyebrow", text:"Step 04 — " + d.code + " · " + uc.name }),
+      el("h1", { text:"Your forged output" }),
+      el("p", { text:"Copy it straight into your AI tool, hand the briefing to a teammate, or pass the spec to a coding agent. Refine and regenerate as needed." })
+    ]));
+
+    var layout = el("div", { class:"out-layout" });
+
+    // controls
+    var controls = el("section", { class:"panel controls" });
+    controls.appendChild(refineGroup("Verbosity", ["Concise","Balanced","Detailed"], "verbosity"));
+    controls.appendChild(refineGroup("Rigour", ["Guidance","Strict"], "rigor"));
+    var refineTa = el("textarea", { placeholder:"Add any extra instructions to weave in…", maxlength:600 });
+    refineTa.value = state.opts.refine;
+    refineTa.addEventListener("input", function(){ state.opts.refine = refineTa.value; });
+    controls.appendChild(el("div", { class:"control-group" }, [
+      el("div", { class:"eyebrow", text:"Refine" }), refineTa,
+      el("button", { class:"btn forge sm", onclick: function(){ paintOutput(); toast("Output regenerated."); }, title:"Re-assemble with your changes" }, "Regenerate")
+    ]));
+
+    // output
+    var out = el("section", { class:"panel out-panel" });
+    var tabs = el("div", { class:"tabs" });
+    tabs.appendChild(tabBtn("AI prompt", "prompt", false));
+    tabs.appendChild(tabBtn("SOP / briefing", "sop", false));
+    tabs.appendChild(tabBtn("Coding hand-off", "coding", !uc.coding));
+    out.appendChild(tabs);
+    out.appendChild(el("div", { class:"out-toolbar" }, [
+      el("span", { class:"fmt-note", id:"fmtNote", text:"" }),
+      el("div", {}, [ el("button", { class:"btn sm", id:"copyBtn", onclick:copyOutput, title:"Copy to clipboard" }, "Copy") ])
+    ]));
+    out.appendChild(el("div", { class:"out-body" }, [ el("pre", { class:"out", id:"outPre" }) ]));
+    out.appendChild(el("div", { class:"out-actions" }, [
+      el("button", { class:"btn sm", onclick:downloadOutput, title:"Download as a Markdown file" }, "Download .md"),
+      el("button", { class:"btn sm", onclick:openSaveDialog, title:"Save these inputs as a reusable template" }, "Save as template"),
+      el("button", { class:"btn sm", onclick:shareLink, title:"Copy a shareable link for your team" }, "Share link"),
+      el("button", { class:"btn primary sm", onclick: function(){ goStep(3); }, title:"Return to the form" }, "Edit inputs")
+    ]));
+
+    layout.appendChild(controls); layout.appendChild(out);
+    wrap.appendChild(layout);
+    if (state.outTab === "coding" && !uc.coding) state.outTab = "prompt";
+    setTimeout(paintOutput, 0);
+    return wrap;
+  }
+  function refineGroup(title, options, key){
+    var g = el("div", { class:"control-group" });
+    g.appendChild(el("div", { class:"eyebrow", text:title }));
+    var seg = el("div", { class:"segment" });
+    options.forEach(function(o){
+      seg.appendChild(el("button", { type:"button", class: state.opts[key]===o ? "on":"",
+        onclick: function(){ state.opts[key]=o; seg.querySelectorAll("button").forEach(function(b){ b.classList.remove("on"); });
+          seg.querySelectorAll("button").forEach(function(b){ if (b.textContent===o) b.classList.add("on"); });
+          paintOutput(); } }, o));
+    });
+    g.appendChild(seg);
+    return g;
+  }
+  function tabBtn(label, id, disabled){
+    var b = el("button", { class:"tab" + (state.outTab===id?" on":""), disabled: disabled ? "disabled" : null,
+      title: disabled ? "Available for engineering & data use cases." : "",
+      onclick: function(){ if (disabled) return; state.outTab=id;
+        document.querySelectorAll(".tabs .tab").forEach(function(t){ t.classList.remove("on"); });
+        b.classList.add("on"); paintOutput(); } }, label);
+    return b;
+  }
+  function paintOutput(){
+    var pre = document.getElementById("outPre"); if (!pre) return;
+    pre.textContent = currentOutput(state.outTab);
+    var note = document.getElementById("fmtNote");
+    if (note) note.textContent = state.outTab==="prompt" ? "READY-TO-PASTE AI PROMPT"
+      : state.outTab==="sop" ? "HUMAN BRIEFING DOCUMENT" : "SPEC FOR A CODING AGENT";
+  }
+  function copyOutput(){
+    copyText(currentOutput(state.outTab), function(ok){ toast(ok ? "Copied to clipboard." : "Copy failed — select and copy manually.", !ok); });
+  }
+  function downloadOutput(){
+    var uc = curUC();
+    var name = "promptsmith-" + state.deptId + "-" + state.ucId + "-" + state.outTab + ".md";
+    var blob = new Blob([currentOutput(state.outTab)], { type:"text/markdown" });
+    var url = URL.createObjectURL(blob);
+    var a = el("a", { href:url, download:name }); document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+    toast("File downloaded.");
+  }
+
+  /* =========================================================
+     6. Templates (localStorage) + share links
+     ========================================================= */
+  var LS_KEY = "promptsmith.templates";
+  function loadTemplates(){ try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch(e){ return []; } }
+  function saveTemplates(arr){ try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch(e){} }
+  function fmtDate(ts){ var d = new Date(ts); function p(n){ return (n<10?"0":"")+n; } return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear(); }
+
+  function openSaveDialog(){
+    var body = el("div", {});
+    var fld = el("div", { class:"dialog-field" }, [
+      (function(){ var l = el("label", { for:"tplName" }, "Template name"); l.appendChild(el("span",{class:"req",text:"*"})); return l; })(),
+      el("input", { type:"text", id:"tplName", placeholder:"Enter a template name", maxlength:60 }),
+      el("div", { class:"err-msg", id:"tplErr", style:"display:none" })
+    ]);
+    body.appendChild(fld);
+    body.appendChild(el("div", { class:"dialog-note", style:"margin-top:12px",
+      html:"Saves the current inputs for <b>"+escapeHtml(curUC().name)+"</b> so you can reload them later." }));
+    var save = el("button", { class:"btn primary", onclick: function(){
+      var v = document.getElementById("tplName").value.trim();
+      if (!v){ var e = document.getElementById("tplErr"); e.textContent="Please enter a template name."; e.style.display="block"; return; }
+      var arr = loadTemplates();
+      arr.unshift({ id:"t"+Date.now(), name:v, deptId:state.deptId, ucId:state.ucId,
+        answers:JSON.parse(JSON.stringify(state.answers)), opts:JSON.parse(JSON.stringify(state.opts)), ts:Date.now() });
+      saveTemplates(arr); closeModal(); toast("Template saved.");
+    } }, "Save template");
+    openModal("Save as template", body, [ el("button", { class:"btn", onclick:closeModal }, "Cancel"), save ]);
+    setTimeout(function(){ var i = document.getElementById("tplName"); if (i) i.focus(); }, 30);
+  }
+
+  function openTemplates(){
+    var body = el("div", {});
+    var listWrap = el("div", { id:"tplList" });
+    var search = el("input", { type:"text", placeholder:"Search templates", maxlength:60 });
+    var clearBtn = el("button", { class:"clear", title:"Clear search", onclick: function(){ search.value=""; paintList(""); } }, "×");
+    search.addEventListener("input", function(){ paintList(search.value.toLowerCase()); });
+    body.appendChild(el("div", { class:"search-wrap" }, [ search, clearBtn ]));
+    body.appendChild(listWrap);
+
+    function paintList(q){
+      var arr = loadTemplates().filter(function(t){ return !q || t.name.toLowerCase().indexOf(q) !== -1; });
+      listWrap.innerHTML = "";
+      if (!arr.length){ listWrap.appendChild(el("div", { class:"empty", text: q ? "No matching templates found." : "No saved templates yet." })); return; }
+      arr.forEach(function(t){
+        var d = dept(t.deptId), uc = useCase(d, t.ucId);
+        listWrap.appendChild(el("div", { class:"tpl-row" }, [
+          el("div", { class:"meta" }, [
+            el("div", { class:"tname", text:t.name }),
+            el("div", { class:"tsub", text: (d?d.code:"?") + " · " + (uc?uc.name:"Unknown") + " · " + fmtDate(t.ts) })
+          ]),
+          el("div", { class:"tacts" }, [
+            el("button", { class:"btn sm", onclick: function(){ applyTemplate(t); }, title:"Load this template" }, "Load"),
+            el("button", { class:"btn danger sm", onclick: function(){ confirmDelete(t, paintList, search); }, title:"Delete this template" }, "Delete")
+          ])
+        ]));
+      });
+    }
+    paintList("");
+    openModal("Saved templates", body, [ el("button", { class:"btn", onclick:closeModal }, "Close") ]);
+  }
+  function applyTemplate(t){
+    if (!dept(t.deptId) || !useCase(dept(t.deptId), t.ucId)){ toast("This template is no longer valid.", true); return; }
+    state.deptId = t.deptId; state.ucId = t.ucId;
+    state.answers = JSON.parse(JSON.stringify(t.answers || {}));
+    state.opts = Object.assign({ verbosity:"Balanced", rigor:"Guidance", refine:"" }, t.opts || {});
+    state.maxStep = 4; closeModal(); goStep(3); toast("Template loaded.");
+  }
+  function confirmDelete(t, paintList, search){
+    var body = el("div", { class:"dialog-note", html:"Are you sure you want to delete the template <b>"+escapeHtml(t.name)+"</b>? This cannot be undone." });
+    openModal("Delete template", body, [
+      el("button", { class:"btn", onclick: function(){ openTemplates(); } }, "Cancel"),
+      el("button", { class:"btn danger", onclick: function(){
+        saveTemplates(loadTemplates().filter(function(x){ return x.id !== t.id; }));
+        toast("Template deleted."); openTemplates();
+      } }, "Delete")
+    ]);
+  }
+
+  function b64Encode(str){ return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  function b64Decode(str){ str = str.replace(/-/g,"+").replace(/_/g,"/"); while (str.length % 4) str += "="; return decodeURIComponent(escape(atob(str))); }
+  function shareLink(){
+    var payload = { d:state.deptId, u:state.ucId, a:state.answers, o:state.opts };
+    var hash = "#s=" + b64Encode(JSON.stringify(payload));
+    var url = location.origin + location.pathname + hash;
+    try { history.replaceState(null, "", hash); } catch(e){}
+    copyText(url, function(ok){ toast(ok ? "Share link copied to clipboard." : "Could not copy the link.", !ok); });
+  }
+  function loadFromHash(){
+    if (location.hash.indexOf("#s=") !== 0) return false;
+    try {
+      var p = JSON.parse(b64Decode(location.hash.slice(3)));
+      if (!dept(p.d) || !useCase(dept(p.d), p.u)) return false;
+      state.deptId = p.d; state.ucId = p.u; state.answers = p.a || {};
+      state.opts = Object.assign({ verbosity:"Balanced", rigor:"Guidance", refine:"" }, p.o || {});
+      state.step = 4; state.maxStep = 4;
+      return true;
+    } catch(e){ return false; }
+  }
+
+  /* =========================================================
+     7. Modal + toast + clipboard utilities
+     ========================================================= */
+  var overlay = document.getElementById("overlay");
+  function openModal(title, bodyNode, footButtons){
+    overlay.innerHTML = "";
+    var modal = el("div", { class:"modal" }, [
+      el("div", { class:"modal-head" }, [
+        el("h2", { text:title }),
+        el("button", { class:"icon-btn", onclick:closeModal, title:"Close", "aria-label":"Close" }, "×")
+      ]),
+      el("div", { class:"modal-body" }, [ bodyNode ]),
+      el("div", { class:"modal-foot" }, footButtons || [])
+    ]);
+    overlay.appendChild(modal);
+    overlay.hidden = false;
+    requestAnimationFrame(function(){ overlay.classList.add("show"); });
+  }
+  function closeModal(){ overlay.classList.remove("show"); setTimeout(function(){ overlay.hidden = true; overlay.innerHTML=""; }, 160); }
+  overlay.addEventListener("click", function(e){ if (e.target === overlay) closeModal(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !overlay.hidden) closeModal(); });
+
+  var toastEl = document.getElementById("toast"), toastTimer = null;
+  function toast(msg, isError){
+    toastEl.innerHTML = "";
+    if (!isError) toastEl.appendChild(el("span", { class:"tk", text:"✓" }));
+    toastEl.appendChild(document.createTextNode(msg));
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2600);
+  }
+  function copyText(text, cb){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(fallbackCopy(text)); });
+    } else cb(fallbackCopy(text));
+  }
+  function fallbackCopy(text){
+    try { var ta = el("textarea", {}); ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select(); var ok = document.execCommand("copy"); document.body.removeChild(ta); return ok; }
+    catch(e){ return false; }
+  }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
+
+  /* =========================================================
+     8. Theme + boot
+     ========================================================= */
+  var themeBtn = document.getElementById("btn-theme");
+  var THEME_KEY = "promptsmith.theme";
+  function applyTheme(t){ if (t) document.documentElement.setAttribute("data-theme", t); }
+  try { applyTheme(localStorage.getItem(THEME_KEY)); } catch(e){}
+  themeBtn.addEventListener("click", function(){
+    var cur = document.documentElement.getAttribute("data-theme");
+    var isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var next = isDark ? "light" : "dark";
+    applyTheme(next); try { localStorage.setItem(THEME_KEY, next); } catch(e){}
+  });
+
+  document.getElementById("btn-templates").addEventListener("click", openTemplates);
+  document.getElementById("btn-new").addEventListener("click", function(){
+    state = { step:1, maxStep:1, deptId:null, ucId:null, answers:{}, opts:{ verbosity:"Balanced", rigor:"Guidance", refine:"" }, outTab:"prompt" };
+    try { history.replaceState(null, "", location.pathname); } catch(e){}
+    render(); window.scrollTo({ top:0, behavior:"smooth" });
+  });
+
+  if (!loadFromHash()){ state.step = 1; state.maxStep = 1; }
+  render();
+})();
+</script>
+</body>
+</html>
